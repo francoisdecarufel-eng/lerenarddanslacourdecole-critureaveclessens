@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Le renard dans la cour d'école</title>
+    
+    <!-- Tailwind CSS pour un design moderne, ludique et adaptatif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primaire: '#4F46E5', // Indigo
+                        secondaire: '#10B981', // Émeraude (Nature/Cour)
+                        accent: '#F59E0B', // Orange (Renard)
+                        sujet: '#3B82F6', // Bleu
+                        predicat: '#EF4444', // Rouge
+                        complement: '#10B981', // Vert
+                        sens: '#8B5CF6' // Violet
+                    },
+                    fontFamily: {
+                        sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- React & ReactDOM (Versions de production) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel pour compiler le JSX dans le navigateur -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- CONFIGURATION BABEL OBLIGATOIRE -->
+    <script>
+        Babel.registerPreset('react-classic', {
+            presets: [
+                [Babel.availablePresets['react'], { runtime: 'classic' }]
+            ]
+        });
+    </script>
+
+    <style>
+        body {
+            background-color: #e0f2fe;
+            background-image: linear-gradient(to bottom, #e0f2fe 0%, #bbf7d0 100%);
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', system-ui, sans-serif; /* Police ludique pour le primaire */
+        }
+        
+        .bounce-anim {
+            animation: bounce 1s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(-5%); animation-timing-function: cubic-bezier(0.8,0,1,1); }
+            50% { transform: none; animation-timing-function: cubic-bezier(0,0,0.2,1); }
+        }
+
+        .shake-anim {
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+            100% { transform: translateX(0); }
+        }
+
+        /* Accessibilité : Focus visible */
+        button:focus {
+            outline: 4px solid #F59E0B;
+            outline-offset: 2px;
+        }
+        
+        .slot-empty {
+            background-image: repeating-linear-gradient(45deg, #f3f4f6 25%, transparent 25%, transparent 75%, #f3f4f6 75%, #f3f4f6), repeating-linear-gradient(45deg, #f3f4f6 25%, #ffffff 25%, #ffffff 75%, #f3f4f6 75%, #f3f4f6);
+            background-position: 0 0, 10px 10px;
+            background-size: 20px 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-presets="react-classic">
+        const { useState, useEffect } = React;
+
+        // --- DONNÉES PÉDAGOGIQUES ---
+
+        const phrasesSens = [
+            { id: 's1', texte: "Je suis tellement joyeuse de jouer avec mes amis !", type: "emotion" },
+            { id: 's2', texte: "Je vois un renard magique avec des ailes.", type: "vue" },
+            { id: 's3', texte: "J'entends les rires forts dans la cour.", type: "ouie" },
+            { id: 's4', texte: "Je touche la balle en caoutchouc rugueux.", type: "toucher" },
+            { id: 's5', texte: "Je sens l'odeur de l'herbe fraîche.", type: "odorat" },
+            { id: 's6', texte: "Je goûte ma délicieuse pomme sucrée.", type: "gout" },
+            { id: 's7', texte: "Je suis très excité par ce jeu dynamique !", type: "emotion" },
+            { id: 's8', texte: "Je suis curieuse d'observer ce drôle d'animal.", type: "emotion" },
+            { id: 's9', texte: "Je suis inquiet car le renard est étrange...", type: "emotion" },
+            { id: 's10', texte: "Je suis impressionné par l'action rapide !", type: "emotion" }
+        ];
+
+        const exercicesPratique = [
+            {
+                id: 1,
+                elements: [
+                    { id: 'cp1', texte: "Dans la cour,", role: "CP" },
+                    { id: 's1', texte: "les enfants", role: "S" },
+                    { id: 'p1', texte: "jouent au ballon.", role: "P" },
+                    { id: 'sens1', texte: "J'entends leurs grands rires.", role: "Sens" }
+                ],
+                ordreCorrect: ['cp1', 's1', 'p1', 'sens1'], // Ordre PFEQ standard
+                ordreAlternatif: ['s1', 'p1', 'cp1', 'sens1'], // Le CP peut aller à la fin de la phrase de base
+                indice: "Commence par dire OÙ ça se passe (Complément). Ensuite, QUI fait l'action (Sujet) ? Que font-ils (Prédicat) ? Et termine par ce que tu entends."
+            },
+            {
+                id: 2,
+                elements: [
+                    { id: 'cp2', texte: "Soudain,", role: "CP" },
+                    { id: 's2', texte: "un renard ailé", role: "S" },
+                    { id: 'p2', texte: "apparaît.", role: "P" },
+                    { id: 'sens2', texte: "Je suis tellement surpris !", role: "Sens" }
+                ],
+                ordreCorrect: ['cp2', 's2', 'p2', 'sens2'],
+                ordreAlternatif: ['s2', 'p2', 'cp2', 'sens2'],
+                indice: "Trouve le petit mot qui indique quand ça arrive (Soudain). Ensuite, trouve de quel animal on parle."
+            },
+            {
+                id: 3,
+                elements: [
+                    { id: 'cp3', texte: "Près du mur,", role: "CP" },
+                    { id: 's3', texte: "je", role: "S" },
+                    { id: 'p3', texte: "lance la balle.", role: "P" },
+                    { id: 'sens3', texte: "Je touche le caoutchouc.", role: "Sens" }
+                ],
+                ordreCorrect: ['cp3', 's3', 'p3', 'sens3'],
+                ordreAlternatif: ['s3', 'p3', 'cp3', 'sens3'],
+                indice: "Où es-tu ? (Près du mur). Qui lance la balle ? N'oublie pas la sensation du toucher à la fin !"
+            },
+            {
+                id: 4,
+                elements: [
+                    { id: 'cp4', texte: "À la récréation,", role: "CP" },
+                    { id: 's4', texte: "des élèves", role: "S" },
+                    { id: 'p4', texte: "discutent.", role: "P" },
+                    { id: 'sens4', texte: "Je sens l'air frais.", role: "Sens" }
+                ],
+                ordreCorrect: ['cp4', 's4', 'p4', 'sens4'],
+                ordreAlternatif: ['s4', 'p4', 'cp4', 'sens4'],
+                indice: "Le sujet est 'des élèves'. Quel est le prédicat (le verbe) qui va avec ?"
+            },
+            {
+                id: 5,
+                elements: [
+                    { id: 'cp5', texte: "Ce matin,", role: "CP" },
+                    { id: 's5', texte: "le vent", role: "S" },
+                    { id: 'p5', texte: "souffle fort.", role: "P" },
+                    { id: 'sens5', texte: "J'entends le bruit des feuilles.", role: "Sens" }
+                ],
+                ordreCorrect: ['cp5', 's5', 'p5', 'sens5'],
+                ordreAlternatif: ['s5', 'p5', 'cp5', 'sens5'],
+                indice: "Commence par le temps (Ce matin). Qu'est-ce que tu peux entendre quand le vent souffle ?"
+            },
+            {
+                id: 6,
+                elements: [
+                    { id: 'cp6', texte: "Pendant la pause,", role: "CP" },
+                    { id: 's6', texte: "mon amie", role: "S" },
+                    { id: 'p6', texte: "mange.", role: "P" },
+                    { id: 'sens6', texte: "Je goûte ma pomme sucrée.", role: "Sens" }
+                ],
+                ordreCorrect: ['cp6', 's6', 'p6', 'sens6'],
+                ordreAlternatif: ['s6', 'p6', 'cp6', 'sens6'],
+                indice: "Trouve la phrase qui indique le goût pour terminer l'histoire."
+            },
+            {
+                id: 7,
+                elements: [
+                    { id: 'cp7', texte: "Loin des jeux,", role: "CP" },
+                    { id: 's7', texte: "le renard", role: "S" },
+                    { id: 'p7', texte: "nous observe.", role: "P" },
+                    { id: 'sens7', texte: "Je vois ses yeux brillants.", role: "Sens" }
+                ],
+                ordreCorrect: ['cp7', 's7', 'p7', 'sens7'],
+                ordreAlternatif: ['s7', 'p7', 'cp7', 'sens7'],
+                indice: "Si le renard t'observe, qu'est-ce que tu vois chez lui ?"
+            },
+            {
+                id: 8,
+                elements: [
+                    { id: 'cp8', texte: "Sur le béton,", role: "CP" },
+                    { id: 's8', texte: "les amis", role: "S" },
+                    { id: 'p8', texte: "courent.", role: "P" },
+                    { id: 'sens8', texte: "Je ressens la joie de jouer !", role: "Sens" }
+                ],
+                ordreCorrect: ['cp8', 's8', 'p8', 'sens8'],
+                ordreAlternatif: ['s8', 'p8', 'cp8', 'sens8'],
+                indice: "Cherche l'émotion positive que l'on ressent quand on court avec des amis."
+            },
+            {
+                id: 9,
+                elements: [
+                    { id: 'cp9', texte: "Dans le sable,", role: "CP" },
+                    { id: 's9', texte: "le petit garçon", role: "S" },
+                    { id: 'p9', texte: "tombe.", role: "P" },
+                    { id: 'sens9', texte: "Il est fâché de perdre.", role: "Sens" }
+                ],
+                ordreCorrect: ['cp9', 's9', 'p9', 'sens9'],
+                ordreAlternatif: ['s9', 'p9', 'cp9', 'sens9'],
+                indice: "Que ressent un enfant qui tombe et qui perd ?"
+            },
+            {
+                id: 10,
+                elements: [
+                    { id: 'cp10', texte: "Aujourd'hui,", role: "CP" },
+                    { id: 's10', texte: "tout le monde", role: "S" },
+                    { id: 'p10', texte: "s'amuse.", role: "P" },
+                    { id: 'sens10', texte: "Je suis excité par l'activité !", role: "Sens" }
+                ],
+                ordreCorrect: ['cp10', 's10', 'p10', 'sens10'],
+                ordreAlternatif: ['s10', 'p10', 'cp10', 'sens10'],
+                indice: "C'est la dernière phrase ! Assemble-la pour montrer à quel point la récréation est amusante."
+            }
+        ];
+
+        // --- COMPOSANT PRINCIPAL ---
+
+        const App = () => {
+            const [ongletActif, setOngletActif] = useState(1);
+            
+            return (
+                <div className="max-w-5xl mx-auto p-4 md:p-6">
+                    {/* En-tête de la page */}
+                    <header className="text-center mb-8 bg-white/80 backdrop-blur-sm p-6 rounded-3xl shadow-xl border-4 border-white">
+                        <h1 className="text-4xl md:text-5xl font-bold text-primaire mb-2 flex items-center justify-center gap-4">
+                            <span className="text-5xl bounce-anim">🦊</span>
+                            Le renard dans la cour d'école
+                            <span className="text-5xl bounce-anim" style={{animationDelay: '0.5s'}}>🏫</span>
+                        </h1>
+                        <p className="text-xl text-gray-700 font-medium mt-4">
+                            Apprends à construire des phrases magiques en utilisant tes sens !
+                        </p>
+                    </header>
+
+                    {/* Navigation Onglets */}
+                    <div className="flex justify-center gap-4 mb-8 flex-wrap">
+                        <button 
+                            onClick={() => setOngletActif(1)}
+                            className={`px-8 py-4 rounded-2xl text-xl font-bold transition-all shadow-lg border-b-4 ${ongletActif === 1 ? 'bg-accent text-white border-yellow-600 scale-105' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
+                        >
+                            🔍 Onglet 1 : Découverte
+                        </button>
+                        <button 
+                            onClick={() => setOngletActif(2)}
+                            className={`px-8 py-4 rounded-2xl text-xl font-bold transition-all shadow-lg border-b-4 ${ongletActif === 2 ? 'bg-secondaire text-white border-green-700 scale-105' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}
+                        >
+                            🎮 Onglet 2 : Pratique guidée
+                        </button>
+                    </div>
+
+                    {/* Contenu des onglets */}
+                    <main className="bg-white rounded-3xl shadow-2xl p-6 md:p-10 border-4 border-white min-h-[500px]">
+                        {ongletActif === 1 ? <OngletDecouverte /> : <OngletPratique />}
+                    </main>
+                </div>
+            );
+        };
+
+        // --- ONGLET 1 : DÉCOUVERTE ---
+        const OngletDecouverte = () => {
+            const [etape, setEtape] = useState(1);
+            const [ordrePhrase1, setOrdrePhrase1] = useState(['cp', 's', 'p']); // cp, s, p
+            const [phraseSensChoisie, setPhraseSensChoisie] = useState(null);
+
+            const partiesPhrase1 = {
+                'cp': { baseText: "ce matin", color: "bg-complement/20 text-complement border-complement", name: "Complément de phrase (CP)" },
+                's': { baseText: "un renard ailé", color: "bg-sujet/20 text-sujet border-sujet", name: "Sujet (S)" },
+                'p': { baseText: "atterrit sur le mur", color: "bg-predicat/20 text-predicat border-predicat", name: "Prédicat (P)" }
+            };
+
+            // Fonction dynamique pour gérer la majuscule et la ponctuation
+            const getFormattedText = (partKey, index, ordre) => {
+                let texte = partiesPhrase1[partKey].baseText;
+
+                // 1. Majuscule si c'est le premier groupe de mots de la phrase
+                if (index === 0) {
+                    texte = texte.charAt(0).toUpperCase() + texte.slice(1);
+                }
+
+                // 2. Virgule après le CP s'il est placé au début
+                if (partKey === 'cp' && index === 0) {
+                    texte += ",";
+                }
+
+                // 3. Point final à la fin de la phrase de base
+                if (index === ordre.length - 1) {
+                    texte += ".";
+                }
+
+                return texte;
+            };
+
+            const deplacerCP = () => {
+                // Alterner entre CP au début et CP à la fin
+                if (ordrePhrase1[0] === 'cp') {
+                    setOrdrePhrase1(['s', 'p', 'cp']);
+                } else {
+                    setOrdrePhrase1(['cp', 's', 'p']);
+                }
+            };
+
+            return (
+                <div className="space-y-8 animate-[fadeIn_0.5s_ease-in-out]">
+                    <div className="bg-blue-50 border-l-8 border-sujet p-6 rounded-r-2xl">
+                        <h2 className="text-2xl font-bold text-gray-800 mb-2">🎓 Enseignement explicite : La phrase magique</h2>
+                        <p className="text-lg text-gray-700">
+                            Une phrase de base a un <strong>Sujet (qui fait l'action ?)</strong> et un <strong>Prédicat (que fait-il ?)</strong>.<br/>
+                            On peut ajouter un <strong>Complément de phrase</strong> (où, quand, comment) qu'on peut <u className="decoration-wavy decoration-accent">déplacer</u> ou <u className="decoration-wavy decoration-accent">effacer</u>.<br/>
+                            💡 <strong>Le secret de l'écrivain :</strong> Pour rendre ton histoire vivante, ajoute une phrase qui décrit une <strong>sensation</strong> ou une <strong>émotion</strong> !
+                        </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        {/* Section 1 : Manipulation syntaxique */}
+                        <div className="bg-gray-50 p-6 rounded-2xl border-2 border-gray-200">
+                            <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
+                                <span>1️⃣</span> Manipule la phrase d'action
+                            </h3>
+                            <p className="mb-6 text-gray-600">Clique sur le bouton pour déplacer le complément de phrase !</p>
+                            
+                            <div className="flex flex-wrap gap-3 mb-6 justify-center min-h-[80px] items-center bg-white p-4 rounded-xl shadow-inner">
+                                {ordrePhrase1.map((partKey, index) => (
+                                    <div key={partKey} className={`px-4 py-3 rounded-xl border-2 font-bold text-xl shadow-sm ${partiesPhrase1[partKey].color}`}>
+                                        {getFormattedText(partKey, index, ordrePhrase1)}
+                                        <div className="text-xs uppercase mt-1 opacity-70 text-center font-normal">{partiesPhrase1[partKey].name}</div>
+                                    </div>
+                                ))}
+                            </div>
+                            
+                            <button 
+                                onClick={deplacerCP}
+                                className="w-full bg-accent hover:bg-yellow-500 text-white font-bold py-3 px-6 rounded-xl shadow-md border-b-4 border-yellow-600 transition-transform active:scale-95 flex items-center justify-center gap-2"
+                            >
+                                🔄 Déplacer le Complément de phrase
+                            </button>
+                        </div>
+
+                        {/* Section 2 : Ajout des sens */}
+                        <div className="bg-purple-50 p-6 rounded-2xl border-2 border-purple-200">
+                            <h3 className="text-xl font-bold text-purple-800 mb-4 flex items-center gap-2">
+                                <span>2️⃣</span> Ajoute tes sens !
+                            </h3>
+                            <p className="mb-4 text-purple-700">Choisis une phrase de sensation pour embellir ton texte. Clique sur ton choix :</p>
+                            
+                            <div className="h-48 overflow-y-auto pr-2 custom-scrollbar space-y-2 mb-4">
+                                {phrasesSens.map(sens => (
+                                    <button 
+                                        key={sens.id}
+                                        onClick={() => setPhraseSensChoisie(sens)}
+                                        className={`w-full text-left p-3 rounded-xl border-2 transition-all ${phraseSensChoisie?.id === sens.id ? 'bg-sens text-white border-purple-800 shadow-md' : 'bg-white text-gray-700 border-purple-100 hover:border-purple-300 hover:bg-purple-100'}`}
+                                    >
+                                        {sens.texte}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Résultat de la manipulation */}
+                    <div className="bg-green-50 p-6 rounded-2xl border-4 border-secondaire text-center">
+                        <h3 className="text-2xl font-bold text-secondaire mb-4">📖 Ton texte final :</h3>
+                        <div className="text-2xl font-medium text-gray-800 bg-white p-6 rounded-xl shadow-inner inline-block text-left">
+                            {ordrePhrase1.map((k, index) => getFormattedText(k, index, ordrePhrase1)).join(' ')}
+                            {phraseSensChoisie && (
+                                <span className="text-sens font-bold ml-2 fade-in">
+                                    {phraseSensChoisie.texte}
+                                </span>
+                            )}
+                            {!phraseSensChoisie && (
+                                <span className="text-gray-400 italic ml-2">... (Ajoute une sensation !)</span>
+                            )}
+                        </div>
+                        {phraseSensChoisie && (
+                            <div className="mt-4 text-green-700 font-bold animate-bounce flex items-center justify-center gap-2">
+                                ✅ Bravo ! Ta phrase est beaucoup plus riche en détails ! 🎉
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- ONGLET 2 : PRATIQUE GUIDÉE ---
+        const OngletPratique = () => {
+            const [indexExoActuel, setIndexExoActuel] = useState(0);
+            const [piecesDisponibles, setPiecesDisponibles] = useState([]);
+            const [piecesPlacees, setPiecesPlacees] = useState([null, null, null, null]);
+            const [statut, setStatut] = useState('en_cours'); // 'en_cours', 'erreur', 'succes'
+            const [score, setScore] = useState(0);
+            const [afficherIndice, setAfficherIndice] = useState(false);
+
+            const exercice = exercicesPratique[indexExoActuel];
+
+            // Fonction dynamique pour formater les pièces avec majuscule et ponctuation
+            const getFormattedTexteExo = (piece, indexPos) => {
+                if (!piece) return "";
+                
+                // La phrase de sensation est déjà une phrase complète, on ne la modifie pas
+                if (piece.role === 'Sens') return piece.texte;
+
+                // 1. Nettoyage de la majuscule et de la ponctuation initiales (pour enlever les "indices")
+                let texte = piece.texte.replace(/[.,]$/, '').trim();
+                texte = texte.charAt(0).toLowerCase() + texte.slice(1);
+
+                // 2. Si la pièce est dans la réserve (-1), on la retourne neutre (minuscule, sans point)
+                if (indexPos === -1) {
+                    return texte;
+                }
+
+                // 3. Si la pièce est placée dans les cases, on applique les règles de grammaire
+                if (indexPos === 0) {
+                    texte = texte.charAt(0).toUpperCase() + texte.slice(1);
+                }
+
+                if (piece.role === 'CP' && indexPos === 0) {
+                    texte += ",";
+                }
+
+                if (indexPos === 2) {
+                    texte += ".";
+                }
+
+                return texte;
+            };
+
+            // Mélanger les pièces au chargement d'un exercice
+            useEffect(() => {
+                const melangerArray = (array) => {
+                    let nouveauArray = [...array];
+                    for (let i = nouveauArray.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [nouveauArray[i], nouveauArray[j]] = [nouveauArray[j], nouveauArray[i]];
+                    }
+                    return nouveauArray;
+                };
+                
+                setPiecesDisponibles(melangerArray(exercice.elements));
+                setPiecesPlacees([null, null, null, null]);
+                setStatut('en_cours');
+                setAfficherIndice(false);
+            }, [indexExoActuel]);
+
+            const clicPieceDisponible = (piece) => {
+                if (statut === 'succes') return;
+                
+                // Trouver le premier slot vide
+                const premierSlotVide = piecesPlacees.findIndex(p => p === null);
+                if (premierSlotVide !== -1) {
+                    const nouvellesPlaces = [...piecesPlacees];
+                    nouvellesPlaces[premierSlotVide] = piece;
+                    setPiecesPlacees(nouvellesPlaces);
+                    
+                    setPiecesDisponibles(piecesDisponibles.filter(p => p.id !== piece.id));
+                    setStatut('en_cours');
+                }
+            };
+
+            const clicPiecePlacee = (piece, index) => {
+                if (statut === 'succes' || !piece) return;
+                
+                const nouvellesPlaces = [...piecesPlacees];
+                nouvellesPlaces[index] = null;
+                setPiecesPlacees(nouvellesPlaces);
+                
+                setPiecesDisponibles([...piecesDisponibles, piece]);
+                setStatut('en_cours');
+            };
+
+            const verifierReponse = () => {
+                if (piecesPlacees.includes(null)) {
+                    setStatut('erreur');
+                    setTimeout(() => setStatut('en_cours'), 1000);
+                    return;
+                }
+
+                const ordreActuel = piecesPlacees.map(p => p.id);
+                
+                // Vérifier l'ordre des éléments (ordre d'origine ou alternative de placement)
+                const estCorrect = 
+                    JSON.stringify(ordreActuel) === JSON.stringify(exercice.ordreCorrect) ||
+                    JSON.stringify(ordreActuel) === JSON.stringify(exercice.ordreAlternatif);
+
+                if (estCorrect) {
+                    setStatut('succes');
+                    setScore(score + 1);
+                } else {
+                    setStatut('erreur');
+                }
+            };
+
+            const exoSuivant = () => {
+                if (indexExoActuel < exercicesPratique.length - 1) {
+                    setIndexExoActuel(indexExoActuel + 1);
+                }
+            };
+
+            const recommencerTout = () => {
+                setIndexExoActuel(0);
+                setScore(0);
+            };
+
+            // Écran final de victoire
+            if (indexExoActuel === exercicesPratique.length - 1 && statut === 'succes') {
+                return (
+                    <div className="text-center py-10 animate-[fadeIn_1s_ease-in-out]">
+                        <div className="text-8xl mb-6">🏆🦊</div>
+                        <h2 className="text-4xl font-bold text-primaire mb-4">Félicitations !</h2>
+                        <p className="text-2xl text-gray-700 mb-8">
+                            Tu as terminé tous les exercices avec un score de <span className="font-bold text-secondaire">{score + 1} / 10</span> !<br/>
+                            Tu es maintenant un(e) expert(e) pour écrire des phrases riches en sensations !
+                        </p>
+                        <button 
+                            onClick={recommencerTout}
+                            className="bg-accent hover:bg-yellow-500 text-white font-bold py-4 px-8 rounded-2xl shadow-xl text-xl transition-transform hover:scale-105 flex items-center justify-center gap-2 mx-auto"
+                        >
+                            🔄 Rejouer l'activité
+                        </button>
+                    </div>
+                );
+            }
+
+            return (
+                <div>
+                    {/* Barre de progression & Score */}
+                    <div className="flex justify-between items-center mb-6">
+                        <div className="flex-1 mr-4">
+                            <div className="h-4 bg-gray-200 rounded-full overflow-hidden">
+                                <div 
+                                    className="h-full bg-secondaire transition-all duration-500"
+                                    style={{ width: `${(indexExoActuel / exercicesPratique.length) * 100}%` }}
+                                ></div>
+                            </div>
+                            <div className="text-sm font-bold text-gray-500 mt-1 uppercase">
+                                Défi {indexExoActuel + 1} sur {exercicesPratique.length}
+                            </div>
+                        </div>
+                        <div className="bg-primaire text-white px-6 py-2 rounded-2xl font-bold text-xl shadow-md border-b-4 border-indigo-800">
+                            ⭐ Score: {score}
+                        </div>
+                    </div>
+
+                    <div className="bg-blue-50 border-4 border-blue-200 rounded-3xl p-6 md:p-8 mb-8 relative">
+                        {/* Bouton d'indice */}
+                        <button 
+                            onClick={() => setAfficherIndice(!afficherIndice)}
+                            className="absolute top-4 right-4 bg-yellow-100 hover:bg-yellow-200 text-yellow-800 p-3 rounded-full shadow-md transition-transform hover:scale-110 flex items-center justify-center z-10"
+                            title="Besoin d'un indice ?"
+                        >
+                            <span className="text-2xl">💡</span>
+                        </button>
+
+                        <h3 className="text-2xl font-bold text-gray-800 mb-6 text-center">
+                            Reconstitue l'histoire en cliquant sur les morceaux !
+                        </h3>
+
+                        {afficherIndice && (
+                            <div className="bg-yellow-100 border-l-4 border-yellow-500 p-4 mb-6 rounded text-yellow-800 font-medium">
+                                <strong>💡 Indice : </strong> {exercice.indice}
+                            </div>
+                        )}
+
+                        {/* Zone de placement (Slots) */}
+                        <div className={`flex flex-wrap justify-center gap-2 md:gap-4 mb-8 p-4 rounded-2xl min-h-[120px] transition-colors ${statut === 'erreur' ? 'bg-red-50 shake-anim border-2 border-red-300' : statut === 'succes' ? 'bg-green-100 border-2 border-green-400' : 'bg-white shadow-inner'}`}>
+                            {piecesPlacees.map((piece, index) => (
+                                <div 
+                                    key={`slot-${index}`}
+                                    onClick={() => clicPiecePlacee(piece, index)}
+                                    className={`w-full md:w-auto min-w-[200px] min-h-[60px] flex items-center justify-center p-4 rounded-xl text-lg font-bold transition-all cursor-pointer shadow-sm
+                                        ${piece ? 'bg-primaire text-white hover:bg-indigo-500 border-b-4 border-indigo-800 scale-100' : 'slot-empty border-2 border-dashed border-gray-300 text-gray-400'}
+                                    `}
+                                >
+                                    {piece ? getFormattedTexteExo(piece, index) : `Morceau ${index + 1}`}
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Feedback visuel */}
+                        {statut === 'erreur' && (
+                            <div className="text-center text-red-600 font-bold text-xl mb-4 flex items-center justify-center gap-2">
+                                ❌ Oups ! L'ordre n'est pas tout à fait correct. Essaie encore !
+                            </div>
+                        )}
+                        {statut === 'succes' && (
+                            <div className="text-center text-green-600 font-bold text-2xl mb-4 flex items-center justify-center gap-2 bounce-anim">
+                                ✅ Bravo ! Quelle belle phrase complète ! 🎉
+                            </div>
+                        )}
+
+                        {/* Pièces disponibles (Pool) */}
+                        <div className="flex flex-wrap justify-center gap-3 min-h-[100px] p-4 bg-gray-100 rounded-2xl border-2 border-gray-200 border-dashed">
+                            {piecesDisponibles.map(piece => (
+                                <button
+                                    key={piece.id}
+                                    onClick={() => clicPieceDisponible(piece)}
+                                    disabled={statut === 'succes'}
+                                    className={`px-5 py-3 rounded-xl font-bold text-lg shadow-md border-b-4 transition-transform active:scale-95 
+                                        ${statut === 'succes' ? 'opacity-50 cursor-not-allowed' : 'hover:-translate-y-1'}
+                                        ${piece.role === 'Sens' ? 'bg-sens text-white border-purple-800' : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-50'}
+                                    `}
+                                >
+                                    {getFormattedTexteExo(piece, -1)}
+                                </button>
+                            ))}
+                            {piecesDisponibles.length === 0 && statut !== 'succes' && (
+                                <div className="text-gray-500 italic flex items-center w-full justify-center">
+                                    Toutes les pièces sont placées ! Vérifie ta réponse.
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Actions : Validation ou Étape suivante */}
+                    <div className="flex justify-center gap-4">
+                        {statut !== 'succes' ? (
+                            <button
+                                onClick={verifierReponse}
+                                className="bg-secondaire hover:bg-green-500 text-white font-bold py-4 px-10 rounded-2xl shadow-lg border-b-4 border-green-700 text-xl transition-transform active:scale-95 flex items-center gap-2"
+                            >
+                                ✓ Vérifier ma phrase
+                            </button>
+                        ) : (
+                            <button
+                                onClick={exoSuivant}
+                                className="bg-accent hover:bg-yellow-500 text-white font-bold py-4 px-10 rounded-2xl shadow-lg border-b-4 border-yellow-600 text-xl transition-transform active:scale-95 flex items-center gap-2 animate-pulse"
+                            >
+                                ➡️ Défi suivant !
+                            </button>
+                        )}
+                        
+                        <button
+                            onClick={() => {
+                                setPiecesPlacees([null, null, null, null]);
+                                setPiecesDisponibles([...exercice.elements].sort(() => Math.random() - 0.5));
+                                setStatut('en_cours');
+                            }}
+                            className="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-4 px-6 rounded-2xl shadow border-b-4 border-gray-400 text-lg transition-transform active:scale-95 flex items-center justify-center"
+                            title="Recommencer cet exercice"
+                        >
+                            🔄 
+                        </button>
+                    </div>
+
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
